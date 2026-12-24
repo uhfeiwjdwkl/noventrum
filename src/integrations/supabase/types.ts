@@ -23,6 +23,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -50,6 +51,7 @@ export type Database = {
           request_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           app: string
           created_at?: string
@@ -83,6 +85,7 @@ export type Database = {
           user_id: string
           value: Json | null
         }
+        ComputedFields: never
         Insert: {
           app: string
           change_id?: string | null
@@ -115,18 +118,204 @@ export type Database = {
       }
       noventrum_state: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      taskburst_notifications: {
+        Row: {
+          alert_at: string
+          created_at: string
+          description: string
+          entity_key: string
+          id: string
+          linked_entity_key: string | null
+          read_at: string | null
+          reminder_id: string | null
+          title: string
+          updated_at: string
+          urgency: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_at: string
+          created_at?: string
+          description?: string
+          entity_key: string
+          id?: string
+          linked_entity_key?: string | null
+          read_at?: string | null
+          reminder_id?: string | null
+          title: string
+          updated_at?: string
+          urgency?: string
+          user_id: string
+        }
+        Update: {
+          alert_at?: string
+          created_at?: string
+          description?: string
+          entity_key?: string
+          id?: string
+          linked_entity_key?: string | null
+          read_at?: string | null
+          reminder_id?: string | null
+          title?: string
+          updated_at?: string
+          urgency?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "taskburst_notifications_reminder_id_fkey"
+            columns: ["reminder_id"]
+            isOneToOne: false
+            referencedRelation: "taskburst_reminders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      taskburst_push_devices: {
+        Row: {
+          created_at: string
+          device_id: string
+          enabled: boolean
+          id: string
+          origin: string
+          preferences: NonNullable<Json>
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id: string
+          enabled?: boolean
+          id?: string
+          origin: string
+          preferences?: NonNullable<Json>
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          enabled?: boolean
+          id?: string
+          origin?: string
+          preferences?: NonNullable<Json>
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      taskburst_push_queue: {
+        Row: {
+          alert_at: string
+          attempts: number
+          created_at: string
+          device_id: string
+          entity_key: string
+          id: string
+          kind: string
+          next_attempt_at: string
+          path: string
+          sent_at: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_at: string
+          attempts?: number
+          created_at?: string
+          device_id: string
+          entity_key: string
+          id?: string
+          kind: string
+          next_attempt_at?: string
+          path?: string
+          sent_at?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alert_at?: string
+          attempts?: number
+          created_at?: string
+          device_id?: string
+          entity_key?: string
+          id?: string
+          kind?: string
+          next_attempt_at?: string
+          path?: string
+          sent_at?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "taskburst_push_queue_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "taskburst_push_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      taskburst_reminders: {
+        Row: {
+          alert_times: string[]
+          created_at: string
+          description: string
+          entity_key: string | null
+          id: string
+          title: string
+          updated_at: string
+          urgency: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_times: string[]
+          created_at?: string
+          description?: string
+          entity_key?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+          urgency?: string
+          user_id: string
+        }
+        Update: {
+          alert_times?: string[]
+          created_at?: string
+          description?: string
+          entity_key?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+          urgency?: string
           user_id?: string
         }
         Relationships: []
@@ -136,7 +325,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      kommenszlapf_cleanup_unverified: { Args: never; Returns: undefined }
+      kommenszlapf_cleanup_unverified: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       kommenszlapf_sync_gc: { Args: { p_app: string }; Returns: undefined }
       kommenszlapf_sync_pull: {
         Args: { p_app: string; p_limit?: number; p_since?: number }
@@ -145,6 +337,22 @@ export type Database = {
       kommenszlapf_sync_push: {
         Args: { p_app: string; p_changes: Json; p_device: string }
         Returns: Json
+      }
+      taskburst_arm_dispatch: {
+        Args: { p_key: string; p_url: string }
+        Returns: undefined
+      }
+      taskburst_disarm_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      taskburst_queue_reminder: {
+        Args: { p_reminder: string }
+        Returns: undefined
+      }
+      taskburst_replace_push_queue: {
+        Args: { p_device: string; p_items: Json }
+        Returns: undefined
       }
     }
     Enums: {
