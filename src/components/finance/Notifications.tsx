@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFinance } from "@/lib/finance/store";
-import { fmtCurrency, fmtPct, describeRule } from "@/lib/finance/data";
+import { fmtCurrency, fmtPct, describeRule, toBase } from "@/lib/finance/data";
 import { Flag } from "lucide-react";
 import { useTickerFlagScanner, useTickerMismatches } from "@/components/finance/TickerFlag";
 
@@ -34,6 +34,9 @@ export function useAlerts(): Alert[] {
   const accounts = useFinance((s) => s.accounts);
   const holdings = useFinance((s) => s.holdings);
   const rules = useFinance((s) => s.recurringRules);
+  const transactions = useFinance((s) => s.transactions);
+  const settings = useFinance((s) => s.settings);
+  const fxRates = useFinance((s) => s.fxRates);
   useTickerFlagScanner();
   const mismatches = useTickerMismatches();
 
@@ -45,7 +48,7 @@ export function useAlerts(): Alert[] {
       out.push({ id: `flag-${sym}-${n}`, title: `Check ticker ${sym}`, detail: `${n} trade${n === 1 ? "" : "s"} priced over 10% from the market that day`, to: "/investments", tone: "warn", icon: Flag });
     }
 
-    for (const b of budgets) {
+    for (const b of settings.budgetAlerts === false ? [] : budgets) {
       const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
       if (pct >= 100) {
         out.push({
@@ -105,7 +108,7 @@ export function useAlerts(): Alert[] {
       }
     }
 
-    for (const h of holdings) {
+    for (const h of settings.investmentAlerts === false ? [] : holdings) {
       if (h.shares > 0 && Math.abs(h.dayChangePct) > 10) {
         out.push({
           id: `mover-${h.symbol}-${new Date().toISOString().slice(0, 10)}`,
@@ -118,6 +121,12 @@ export function useAlerts(): Alert[] {
       }
     }
 
+    if (settings.largeTransactionAlerts !== false) {
+      for (const t of transactions.filter((t) => t.kind === "income" || t.kind === "expense").slice(0, 100)) {
+        const amount = Math.abs(toBase(t.amount, t.currency, fxRates, settings.baseCurrency));
+        if (amount > 500) out.push({ id: `large-${t.id}`, title: `Large transaction: ${t.merchant}`, detail: `${fmtCurrency(t.amount, { currency: t.currency })} · ${t.date}`, to: "/transactions", tone: "info", icon: AlertTriangle });
+      }
+    }
     const active = rules.filter((r) => r.active);
     if (active.length) {
       out.push({
@@ -131,7 +140,7 @@ export function useAlerts(): Alert[] {
     }
 
     return out;
-  }, [budgets, goals, accounts, holdings, rules, mismatches]);
+  }, [budgets, goals, accounts, holdings, rules, mismatches, transactions, settings, fxRates]);
 }
 
 export function NotificationsMenu() {

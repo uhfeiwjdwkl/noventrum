@@ -93,13 +93,15 @@ export function BuySellDialog({
           setPrice(r.price < 1 ? r.price.toFixed(6) : r.price.toFixed(2));
           if (r.currency) setCurrency(r.currency);
         }
+      } catch {
+        if (!cancelled) toast.error("Couldn't fetch that day's price. Enter a price manually.");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, symbol]);
+  }, [date, symbol, assetClass]);
 
   // Quantity currently held for this symbol, so "Sell all" needs no maths.
   const trades = useFinance((s) => s.trades);
@@ -792,8 +794,8 @@ export function TransferDialog({
               <div><Label>Amount {from ? `(${from.currency})` : ""}</Label><Input className="mt-1.5" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required /></div>
               <div><Label>Date</Label><Input className="mt-1.5" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
             </div>
-            {crossCur && (
-              <div><Label>Received ({to!.currency})</Label><Input className="mt-1.5" type="number" step="0.01" value={received} onChange={(e) => setReceived(e.target.value)} required /></div>
+            {crossCur && to && (
+              <div><Label>Received ({to.currency})</Label><Input className="mt-1.5" type="number" step="0.01" value={received} onChange={(e) => setReceived(e.target.value)} required /></div>
             )}
             <div><Label>Notes</Label><Input className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" /></div>
             <DialogFooter>

@@ -66,10 +66,14 @@ function SettingsPage() {
   const baseCurrency = useFinance((s) => s.settings.baseCurrency);
   const setBaseCurrency = useFinance((s) => s.setBaseCurrency);
   const rebasing = useFinance((s) => s.rebasing);
+  const settings = useFinance((s) => s.settings);
+  const updateSettings = useFinance((s) => s.updateSettings);
   const { user } = useKommenszlapfAuth();
   const [timezone, setTimezone] = useState(
-    typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
+    settings.timezone ?? "UTC",
   );
+  const [profileName, setProfileName] = useState(settings.profileName ?? "");
+  const [profileEmail, setProfileEmail] = useState(settings.profileEmail ?? "");
 
   async function changeBase(code: string) {
     if (code === baseCurrency) return;
@@ -81,8 +85,12 @@ function SettingsPage() {
     )
       return;
     const t = toast.loading(`Re-basing everything to ${code}…`);
-    await setBaseCurrency(code);
-    toast.success(`Default currency is now ${code}`, { id: t });
+    try {
+      await setBaseCurrency(code);
+      toast.success(`Default currency is now ${code}`, { id: t });
+    } catch {
+      toast.error("Couldn't change the currency. Please try again.", { id: t });
+    }
   }
 
   function handleReset() {
@@ -101,6 +109,13 @@ function SettingsPage() {
       budgets: state.budgets,
       goals: state.goals,
       dividends: state.dividends,
+      properties: state.properties,
+      physicalAssets: state.physicalAssets,
+      incomeSources: state.incomeSources,
+      recurringRules: state.recurringRules,
+      watchlist: state.watchlist.map(({ symbol, name }) => ({ symbol, name })),
+      assetMeta: state.assetMeta,
+      settings: state.settings,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -122,8 +137,8 @@ function SettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {!user && (
               <>
-                <div><Label>Name</Label><Input defaultValue="" placeholder="Your name" className="mt-1.5" /></div>
-                <div><Label>Email</Label><Input type="email" defaultValue="" placeholder="you@example.com" className="mt-1.5" /></div>
+                <div><Label>Name</Label><Input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="Your name" className="mt-1.5" /></div>
+                <div><Label>Email</Label><Input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} placeholder="you@example.com" className="mt-1.5" /></div>
               </>
             )}
             <div><Label>Default currency</Label>
@@ -152,7 +167,7 @@ function SettingsPage() {
               Signed in as {user.email} — name and email are managed in your Kommenszlapf account.
             </p>
           )}
-          <div><Button onClick={() => toast.success("Profile saved")}>Save changes</Button></div>
+          <div><Button onClick={() => { updateSettings({ timezone, ...(!user ? { profileName: profileName.trim(), profileEmail: profileEmail.trim() } : {}) }); toast.success("Preferences saved"); }}>Save changes</Button></div>
         </Card>
 
         <Separator className="lg:col-span-3" />
@@ -162,18 +177,21 @@ function SettingsPage() {
           <p className="text-sm text-muted-foreground">Appearance and notifications.</p>
         </div>
         <Card className="p-6 lg:col-span-2 gap-4">
-          {[
-            ["Weekly summary email", "A recap of your finances every Monday", false],
-            ["Budget alerts", "Notify me when I'm nearing a limit", true],
-            ["Large transactions", "Alert for transactions over $500", true],
-            ["Investment updates", "Daily market close notifications", true],
-          ].map(([t, d, on]) => (
-            <div key={t as string} className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <div><div className="font-medium">Weekly summary email</div><div className="text-sm text-muted-foreground">Email summaries are not available yet.</div></div>
+            <Switch checked={false} disabled aria-label="Weekly summary email" />
+          </div>
+          {([
+            ["Budget alerts", "Notify me when I'm nearing a limit", "budgetAlerts"],
+            ["Large transactions", "Alert for transactions over $500", "largeTransactionAlerts"],
+            ["Investment updates", "Notify me of daily moves over 10%", "investmentAlerts"],
+          ] as const).map(([t, d, key]) => (
+            <div key={key} className="flex items-center justify-between gap-4">
               <div>
                 <div className="font-medium">{t}</div>
                 <div className="text-sm text-muted-foreground">{d}</div>
               </div>
-              <Switch defaultChecked={on as boolean} />
+              <Switch checked={settings[key] ?? true} onCheckedChange={(on) => updateSettings({ [key]: on })} aria-label={t} />
             </div>
           ))}
           <FlagSetting />

@@ -15,7 +15,6 @@ import {
   Settings,
   Moon,
   Sun,
-  Search,
   
   RefreshCw,
   ExternalLink,
@@ -27,12 +26,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { AddMenu } from "@/components/finance/AddDialogs";
 import { NotificationsMenu } from "@/components/finance/Notifications";
 import { KommenszlapfAccountButton, KommenszlapfAccountDialog } from "@/components/auth/KommenszlapfAccount";
+import { FinanceSearch } from "@/components/finance/FinanceSearch";
+import { useFinance } from "@/lib/finance/store";
 
 
 const NAV = [
@@ -75,6 +75,7 @@ function useTheme() {
 }
 
 function Clock() {
+  const timezone = useFinance((s) => s.settings.timezone);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
@@ -82,8 +83,8 @@ function Clock() {
     return () => clearInterval(id);
   }, []);
   if (!now) return <div className="hidden md:block h-9 w-[168px] rounded-md bg-muted/40" aria-hidden />;
-  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-  const date = now.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: timezone });
+  const date = now.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: timezone });
   return (
     <div className="hidden md:flex flex-col items-end px-3 py-1 rounded-md bg-muted/40 border border-border/50 font-mono text-[11px] leading-tight">
       <span className="text-foreground font-medium">{time}</span>
@@ -171,10 +172,7 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
           <Clock />
 
           <div className="hidden md:flex items-center gap-2 flex-1 max-w-md ml-2">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search transactions, tickers, accounts…" className="pl-9 h-9 bg-muted/40 border-transparent" />
-            </div>
+            <FinanceSearch />
           </div>
           <div className="flex-1 md:hidden" />
           <div className="flex items-center gap-2">
@@ -195,7 +193,7 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight truncate">{title}</h1>
                 {subtitle && <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>}
               </div>
-              {actions && <div className="flex items-center gap-2">{actions}</div>}
+              {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
             </div>
             {children}
           </div>

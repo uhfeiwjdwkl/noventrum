@@ -98,6 +98,12 @@ export interface Settings {
   flagIgnore?: string[];
   /** user-defined dashboard charts */
   dashboardCharts?: DashChart[];
+  timezone?: string;
+  profileName?: string;
+  profileEmail?: string;
+  budgetAlerts?: boolean;
+  largeTransactionAlerts?: boolean;
+  investmentAlerts?: boolean;
 }
 
 export type DashStat =

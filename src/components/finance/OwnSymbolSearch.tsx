@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useFinance } from "@/lib/finance/store";
 import type { Holding } from "@/lib/finance/data";
+import { Button } from "@/components/ui/button";
 
 /** Search box limited to assets the user owns or has traded. */
 export function OwnSymbolSearch({ value, onChange, onSelect, placeholder = "Search your assets" }: {
@@ -37,21 +38,21 @@ export function OwnSymbolSearch({ value, onChange, onSelect, placeholder = "Sear
         onFocus={() => setOpen(true)}
         onChange={(e) => { onChange(e.target.value.toUpperCase()); setOpen(true); setActive(0); }}
         onKeyDown={(e) => {
+          if (e.key === "Escape") { setOpen(false); return; }
           if (!open || results.length === 0) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % results.length); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + results.length) % results.length); }
-          else if (e.key === "Enter") { e.preventDefault(); pick(results[active]); }
-          else if (e.key === "Escape") setOpen(false);
+          else if (e.key === "Enter") { e.preventDefault(); const result = results[active] ?? results[0]; if (result) pick(result); }
         }}
       />
       {open && results.length > 0 && (
         <div className="absolute z-50 mt-1 w-64 max-h-64 overflow-auto rounded-md border border-border bg-popover shadow-lg">
           {results.map((h, i) => (
-            <button key={h.id} type="button" onMouseEnter={() => setActive(i)} onClick={() => pick(h)}
-              className={"w-full text-left px-3 py-2 flex items-center gap-3 " + (i === active ? "bg-accent" : "")}>
+            <Button key={h.id} type="button" variant="ghost" onMouseEnter={() => setActive(i)} onClick={() => pick(h)}
+              className={"h-auto w-full justify-start text-left px-3 py-2 flex items-center gap-3 " + (i === active ? "bg-accent" : "")}>
               <span className="font-semibold text-sm shrink-0">{h.symbol}</span>
               <span className="text-xs text-muted-foreground truncate flex-1">{h.name}</span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

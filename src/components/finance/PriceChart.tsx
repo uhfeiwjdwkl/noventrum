@@ -178,7 +178,7 @@ export function PriceChart({
             My position
           </label>
         )}
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
+        <div className="inline-flex max-w-full flex-wrap rounded-md border border-border overflow-hidden">
           {ranges.map((r) => (
             <Button
               key={r.key}
