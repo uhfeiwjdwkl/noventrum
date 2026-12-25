@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
@@ -74,6 +74,9 @@ function SettingsPage() {
   );
   const [profileName, setProfileName] = useState(settings.profileName ?? "");
   const [profileEmail, setProfileEmail] = useState(settings.profileEmail ?? "");
+  useEffect(() => { setTimezone(settings.timezone ?? "UTC"); }, [settings.timezone]);
+  useEffect(() => { setProfileName(settings.profileName ?? ""); }, [settings.profileName]);
+  useEffect(() => { setProfileEmail(settings.profileEmail ?? ""); }, [settings.profileEmail]);
 
   async function changeBase(code: string) {
     if (code === baseCurrency) return;

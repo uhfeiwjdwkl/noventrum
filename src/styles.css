@@ -171,4 +171,12 @@
     appearance: none;
     margin: 0;
   }
+  button.opacity-0:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    button.opacity-0 {
+      opacity: 1;
+    }
+  }
 }

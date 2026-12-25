@@ -77,19 +77,23 @@ export function BuySellDialog({
   const financeApi = useFinanceApi();
   const [currency, setCurrency] = useState(editTrade?.currency ?? defaultCurrency ?? financeApi.getState().settings.baseCurrency);
   const [loading, setLoading] = useState(false);
+  const manualPriceRevision = useRef(0);
 
   // Whenever the date (or asset) changes, pull that day's close from the price sources.
   const skipFirst = useRef(!!editTrade);
   useEffect(() => {
+    setLoading(false);
+    if (!isOpen) return;
     if (skipFirst.current) { skipFirst.current = false; return; }
     const sym = symbol.trim();
     if (!sym || !date || assetClass === "forex") return;
     let cancelled = false;
+    const revision = manualPriceRevision.current;
     const t = setTimeout(async () => {
       setLoading(true);
       try {
         const r = await getPriceAt({ data: { symbol: sym, date } });
-        if (!cancelled && r && r.price > 0) {
+        if (!cancelled && manualPriceRevision.current === revision && r && r.price > 0) {
           setPrice(r.price < 1 ? r.price.toFixed(6) : r.price.toFixed(2));
           if (r.currency) setCurrency(r.currency);
         }
@@ -101,7 +105,7 @@ export function BuySellDialog({
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, symbol, assetClass]);
+  }, [isOpen, date, symbol, assetClass]);
 
   // Quantity currently held for this symbol, so "Sell all" needs no maths.
   const trades = useFinance((s) => s.trades);
@@ -162,7 +166,7 @@ export function BuySellDialog({
         </DialogHeader>
 
         <form onSubmit={submit} className="grid gap-4">
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="col-span-2">
               <Label>Asset</Label>
               <div className="mt-1.5">
@@ -211,7 +215,7 @@ export function BuySellDialog({
             </div>
           </div>
           <div><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Apple Inc." className="mt-1.5" /></div>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <div className="flex items-center justify-between">
                 <Label>Quantity</Label>
@@ -227,7 +231,7 @@ export function BuySellDialog({
               </div>
               <Input className="mt-1.5" type="number" step="0.0001" value={shares} onChange={(e) => setShares(e.target.value)} required />
             </div>
-            <div><Label>Price{loading && <span className="ml-1 text-[10px] text-muted-foreground">fetching…</span>}</Label><Input className="mt-1.5" type="number" step="any" value={price} onChange={(e) => setPrice(e.target.value)} required /></div>
+            <div><Label>Price{loading && <span className="ml-1 text-[10px] text-muted-foreground">fetching…</span>}</Label><Input className="mt-1.5" type="number" step="any" value={price} onChange={(e) => { manualPriceRevision.current += 1; setPrice(e.target.value); }} required /></div>
             <div><Label>Fees</Label><Input className="mt-1.5" type="number" step="0.01" value={fees} onChange={(e) => setFees(e.target.value)} placeholder="0.00" /></div>
             <div><Label>Tax</Label><Input className="mt-1.5" type="number" step="0.01" value={tax} onChange={(e) => setTax(e.target.value)} placeholder="0.00" /></div>
           </div>
@@ -698,7 +702,7 @@ export function ExchangeDialog({
                 <div><Label>Convert into</Label><CurrencyPicker value={toCur} onChange={setToCur} className="mt-1.5" /></div>
               </div>
             )}
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div><Label>Amount {srcCur ? `(${srcCur})` : ""}</Label><Input className="mt-1.5" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required /></div>
               <div><Label>Fees</Label><Input className="mt-1.5" type="number" step="0.01" value={fees} onChange={(e) => setFees(e.target.value)} placeholder="0.00" /></div>
               <div><Label>Rate</Label><Input className="mt-1.5" type="number" step="0.000001" value={rate} onChange={(e) => setRate(e.target.value)} required /></div>

@@ -248,6 +248,7 @@ export function ImportStatementDialog({ trigger }: { trigger?: ReactNode }) {
   const accounts = useFinance((s) => s.accounts);
   const addAccount = useFinance((s) => s.addAccount);
   const addTransaction = useFinance((s) => s.addTransaction);
+  const updateTransaction = useFinance((s) => s.updateTransaction);
   const recordTrade = useFinance((s) => s.recordTrade);
   const updateTrade = useFinance((s) => s.updateTrade);
   const addDividend = useFinance((s) => s.addDividend);
@@ -293,7 +294,7 @@ export function ImportStatementDialog({ trigger }: { trigger?: ReactNode }) {
         }
       }
       setBusy(false);
-      setParsed(out);
+      setParsed(accountId && accountId !== "new" ? reviewed(out, accountId) : out);
       toast.success(`Read ${out.length} rows (${out.filter((p) => p.kind !== "skip").length} importable)`);
     } catch {
       setBusy(false);
@@ -352,8 +353,7 @@ export function ImportStatementDialog({ trigger }: { trigger?: ReactNode }) {
         if (p.action === "update" && p.dupTxnId) {
           const existing = transactions.find((t) => t.id === p.dupTxnId);
           if (existing) {
-            const { id: _drop, tradeId: _t, dividendId: _d, ...rest } = existing;
-            addTransaction({ ...rest, date: p.date, amount: p.amount, merchant: p.merchant || existing.merchant, currency: p.currency });
+            updateTransaction(existing.id, { date: p.date, amount: p.amount, merchant: p.merchant || existing.merchant, currency: p.currency, category: p.category || existing.category });
           }
         } else {
           addTransaction({ date: p.date, accountId: target, amount: p.amount, currency: p.currency, kind: p.amount >= 0 ? "income" : "expense", category: p.category || "Imported", merchant: p.merchant || "Imported transaction" });
@@ -386,7 +386,7 @@ export function ImportStatementDialog({ trigger }: { trigger?: ReactNode }) {
               </SelectContent>
             </Select>
           </div>
-          <div><Label>Statement file</Label><Input type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => void read(e.target.files?.[0])} className="mt-1.5" /></div>
+          <div><Label>Statement file</Label><Input key={institution} type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => void read(e.target.files?.[0])} className="mt-1.5" /></div>
         </div>
         {busy && <div className="text-sm text-muted-foreground">Resolving asset names and tickers…</div>}
         {parsed.length > 0 && <>

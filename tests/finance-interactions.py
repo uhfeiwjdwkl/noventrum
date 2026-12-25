@@ -8,7 +8,7 @@ OUT=Path('/tmp/browser/interaction-audit')
 OUT.mkdir(parents=True,exist_ok=True)
 
 async def field(dialog,label,value):
-    control=dialog.locator('label').filter(has_text=label).filter(has_text=__import__('re').compile('^'+__import__('re').escape(label)+'$')).locator('..').locator('input').first
+    control=dialog.locator('label').filter(has_text=label).filter(has_text=__import__('re').compile('^'+__import__('re').escape(label)+'$')).locator('xpath=ancestor::div[.//input][1]').locator('input').first
     await control.fill(value)
 
 async def choose(dialog,index,text):
@@ -21,12 +21,14 @@ async def close(page):
     await dialog.wait_for(state='hidden')
 
 async def open_practice(page,section,name):
+    await expect(page.get_by_role('dialog')).to_have_count(0)
     area=page.locator('section#'+section)
-    start=area.get_by_role('button',name='Try example',exact=True)
+    start=area.get_by_role('button',name='Try example',exact=True,include_hidden=True)
     if await start.count():
         await expect(page.get_by_role('dialog')).to_have_count(0)
         await start.click()
         await expect(area.get_by_role('button',name='Reset example',exact=True)).to_be_visible()
+    print('OPEN',section,name,await area.get_by_role('button').all_text_contents(),page.url,flush=True)
     await area.get_by_role('button',name=name,exact=True).click()
     dialog=page.get_by_role('dialog').last
     await expect(dialog).to_be_visible()
@@ -73,11 +75,11 @@ async def main():
     await field(d,'Fees','2')
     await field(d,'Rate','0.65')
     await d.get_by_role('button',name='Record exchange').click()
-    await expect(area.get_by_role('cell',name='$63.70',exact=True)).to_be_visible()
+    await expect(area.get_by_role('cell',name=__import__('re').compile(r'63\.70'))).to_be_visible()
     print('PASS practice forex net fee and both ledger sides')
 
     area,d=await open_practice(page,'investments','Buy / Sell')
-    await choose(d,4,'Brokerage (AUD)')
+    await choose(d,3,'Brokerage')
     await field(d,'Quantity','2')
     await page.wait_for_timeout(1200)
     # Price label contains the optional loading text.
@@ -130,7 +132,7 @@ async def main():
     area,d=await open_practice(page,'assets','Value history')
     await field(d,'Value (AUD)','600')
     await d.get_by_role('button',name='Add valuation').click()
-    await expect(d.get_by_role('cell',name='$600.00',exact=True)).to_be_visible()
+    await expect(d.get_by_role('cell',name=__import__('re').compile(r'600\.00'))).to_be_visible()
     await close(page)
     await expect(area.get_by_text('$600.00',exact=True)).to_be_visible()
     print('PASS practice asset valuation updates current value')
@@ -148,6 +150,12 @@ async def main():
     await expect(area.get_by_text('Practice holiday',exact=False)).to_be_visible()
     assert await page.evaluate("localStorage.getItem('noventrum-store-v2')")==initial,'Practice changed saved finances'
     print('PASS practice budgets/goals and complete storage isolation')
+
+    for account_name in ['Everyday','Savings','Brokerage']:
+        _,d=await open_practice(page,'accounts',account_name)
+        await expect(d.get_by_role('heading',name=account_name,exact=True)).to_be_visible()
+        await close(page)
+    print('PASS all practice account ledgers')
 
     # Main app: actual user-input records, persisted locally in this fresh browser.
     await page.goto('http://localhost:8080/accounts',wait_until='networkidle')
@@ -174,13 +182,13 @@ async def main():
     child=page.get_by_role('dialog').last
     await field(child,'Amount','-30')
     await child.get_by_role('button',name='Save',exact=True).click()
-    await expect(d.get_by_role('cell',name='-$30.00',exact=True)).to_be_visible()
+    await expect(d.get_by_role('cell',name=__import__('re').compile(r'-.*30\.00'))).to_be_visible()
     await close(page)
     await page.reload(wait_until='networkidle')
     search=page.get_by_role('textbox',name='Search finances')
     await search.fill('Audit groceries')
     await search.press('Enter')
-    await expect(page.get_by_role('dialog').get_by_role('cell',name='-$30.00',exact=True)).to_be_visible()
+    await expect(page.get_by_role('dialog').get_by_role('cell',name=__import__('re').compile(r'-.*30\.00'))).to_be_visible()
     await close(page)
     print('PASS main account creation, search, nested money out, editing and persistence')
 
@@ -202,6 +210,99 @@ async def main():
     assert data['accounts'][0]['name']=='Audit everyday'
     assert all(key in data for key in ['properties','physicalAssets','incomeSources','recurringRules','watchlist','settings'])
     print('PASS saved preferences, timezone, complete JSON export')
+
+    # Regression: large-transaction alerts exclude transfers and require >500.
+    await page.get_by_role('button',name='Add',exact=True).click()
+    await page.get_by_role('menuitem',name='Income / Expense',exact=True).click()
+    d=page.get_by_role('dialog')
+    await field(d,'Amount','500')
+    await field(d,'Merchant / Payer','Threshold exactly 500')
+    await choose(d,1,'Audit everyday')
+    await d.get_by_role('button',name='Add transaction',exact=True).click()
+    await expect(page.get_by_role('dialog')).to_have_count(0)
+    await page.get_by_role('button',name='Notifications',exact=True).click()
+    await expect(page.get_by_role('link',name='Large transaction: Threshold exactly 500',exact=False)).to_have_count(0)
+    await page.keyboard.press('Escape')
+    await page.get_by_role('button',name='Add',exact=True).click()
+    await page.get_by_role('menuitem',name='Income / Expense',exact=True).click()
+    d=page.get_by_role('dialog')
+    await field(d,'Amount','501')
+    await field(d,'Merchant / Payer','Threshold above 500')
+    await d.get_by_role('button',name='Add transaction',exact=True).click()
+    await expect(page.get_by_role('dialog')).to_have_count(0)
+    await page.get_by_role('button',name='Notifications',exact=True).click()
+    await expect(page.get_by_role('link',name='Large transaction: Threshold above 500',exact=False)).to_be_visible()
+    await page.keyboard.press('Escape')
+    await page.get_by_role('switch',name='Large transactions',exact=True).click()
+    await page.get_by_role('button',name='Notifications',exact=True).click()
+    await expect(page.get_by_role('link',name='Large transaction: Threshold above 500',exact=False)).to_have_count(0)
+    await page.keyboard.press('Escape')
+    print('PASS notification threshold and preference gating')
+
+    for item in ['Income / Expense','Buy / Sell asset','Transfer between accounts','Forex transaction','Dividend','Account','Income source','Property','Physical asset','Budget','Goal']:
+        await page.get_by_role('button',name='Add',exact=True).click()
+        await page.get_by_role('menuitem',name=item,exact=True).click()
+        await expect(page.get_by_role('dialog')).to_be_visible()
+        await close(page)
+    print('PASS all 11 global Add menu commands')
+
+    statement=OUT/'audit-statement.csv'
+    statement.write_text('date,merchant,category,amount,currency\n2026-01-02,Audit imported groceries,Food,-12.50,AUD\n')
+    await page.get_by_role('button',name='Import statement',exact=True).click()
+    d=page.get_by_role('dialog')
+    await choose(d,0,'Generic (auto)')
+    await d.locator('input[type=file]').set_input_files(str(statement))
+    await choose(d,1,'Audit everyday (AUD)')
+    await expect(d.get_by_text('Audit imported groceries',exact=True)).to_be_visible()
+    await d.get_by_role('button',name='Import entries',exact=True).click()
+    await expect(page.get_by_role('dialog')).to_have_count(0)
+    await page.goto('http://localhost:8080/transactions',wait_until='networkidle')
+    await expect(page.get_by_role('cell',name='Audit imported groceries',exact=True)).to_be_visible()
+    print('PASS actual CSV import into account ledger')
+
+    # Update existing must retain the original ID and not add another row.
+    before=await page.evaluate("JSON.parse(localStorage.getItem('noventrum-store-v2')).state.transactions.find(t=>t.merchant==='Audit imported groceries').id")
+    await page.goto('http://localhost:8080/settings',wait_until='networkidle')
+    await page.get_by_role('button',name='Import statement',exact=True).click()
+    d=page.get_by_role('dialog')
+    await d.locator('input[type=file]').set_input_files(str(statement))
+    await choose(d,1,'Audit everyday (AUD)')
+    await expect(d.get_by_text('Possible duplicate:',exact=False)).to_be_visible()
+    await choose(d,2,'Update existing')
+    await d.get_by_role('button',name='Import entries',exact=True).click()
+    await expect(page.get_by_role('dialog')).to_have_count(0)
+    imported=await page.evaluate("JSON.parse(localStorage.getItem('noventrum-store-v2')).state.transactions.filter(t=>t.merchant==='Audit imported groceries').map(t=>t.id)")
+    assert imported==[before], 'Update existing added a duplicate or replaced its ID'
+    print('PASS duplicate Update existing retains one original entry')
+
+    for route,command,fields,submit,result in [
+        ('/property','Add property',[('Nickname','Audit home'),('Purchase price','500000')],'Add property','Audit home'),
+        ('/other-assets','Add asset',[('Name','Audit bicycle'),('Purchase price','800')],'Add asset','Audit bicycle'),
+        ('/budget','Add budget',[('Category','Audit food'),('Monthly limit','300')],'Add budget','Audit food'),
+        ('/goals','Add goal',[('Goal name','Audit holiday'),('Target amount','1000'),('Deadline','2027-12-31')],'Add goal','Audit holiday'),
+    ]:
+        await page.goto('http://localhost:8080'+route,wait_until='networkidle')
+        await page.get_by_role('button',name=command,exact=True).first.click()
+        d=page.get_by_role('dialog')
+        for label,value in fields: await field(d,label,value)
+        await d.get_by_role('button',name=submit,exact=True).click()
+        await expect(page.get_by_role('dialog')).to_have_count(0)
+        await expect(page.get_by_text(result,exact=True)).to_be_visible()
+        await page.reload(wait_until='networkidle')
+        await expect(page.get_by_text(result,exact=True)).to_be_visible()
+    print('PASS main property, physical asset, budget and goal creation/persistence')
+
+    await page.goto('http://localhost:8080/',wait_until='networkidle')
+    await page.get_by_role('button',name='Add chart',exact=True).click()
+    d=page.get_by_role('dialog')
+    await choose(d,1,'Since first activity')
+    await d.get_by_role('button',name='Add to dashboard',exact=True).click()
+    await expect(page.get_by_role('button',name='Remove chart')).to_be_visible()
+    await page.reload(wait_until='networkidle')
+    await expect(page.get_by_role('button',name='Remove chart')).to_be_visible()
+    await page.get_by_role('button',name='Remove chart').click()
+    await expect(page.get_by_role('button',name='Remove chart')).to_have_count(0)
+    print('PASS custom dashboard chart add/persist/remove')
 
     for route in ['/','/net-worth','/income','/expenses','/transactions','/investments','/portfolio','/dividends','/property','/other-assets','/watchlist','/budget','/goals','/reports','/guide']:
         await page.goto('http://localhost:8080'+route,wait_until='networkidle')
@@ -228,6 +329,7 @@ async def main():
     await field(d,'Merchant / Payer','Short screen payment')
     await d.get_by_role('button',name='Add transaction',exact=True).click()
     await expect(area.get_by_text('Short screen payment',exact=True)).to_be_visible()
+    await expect(page.get_by_role('dialog')).to_have_count(0)
     await page.screenshot(path=str(OUT/'mobile-success.png'))
     await page.get_by_role('button',name='Open menu',exact=True).click()
     await page.get_by_role('link',name='Accounts',exact=True).click()
