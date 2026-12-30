@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Organise Supabase ownership, permissions, and documentation without moving or deleting data.
 - [x] Audit page buttons and all Guide practice examples, fix interaction failures, and run repeatable checks.
 - [ ] Verify signed-in account changes and cloud sync. Blocked: user-managed Supabase does not provide an automated test session.
 
