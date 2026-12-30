@@ -29,6 +29,8 @@ function TransactionsPage() {
   const transactions = useFinance((s) => s.transactions);
   const accounts = useFinance((s) => s.accounts);
   const deleteTransaction = useFinance((s) => s.deleteTransaction);
+  const deleteTrade = useFinance((s) => s.deleteTrade);
+  const deleteDividend = useFinance((s) => s.deleteDividend);
   const fxRates = useFinance((s) => s.fxRates);
   const base = useFinance((s) => s.settings.baseCurrency);
 
@@ -138,9 +140,9 @@ function TransactionsPage() {
                       </TableCell>
                        <TableCell className={"text-right num font-medium " + (t.amount > 0 ? "text-success" : "")}>{fmtCurrency(t.amount, { currency: t.currency ?? a?.currency })}</TableCell>
                       <TableCell className="text-right">
-                        <button aria-label="Delete transaction" onClick={() => deleteTransaction(t.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive">
+                        <Button type="button" variant="ghost" size="icon" aria-label="Delete transaction" onClick={() => t.tradeId ? deleteTrade(t.tradeId) : t.dividendId ? deleteDividend(t.dividendId) : deleteTransaction(t.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   );
