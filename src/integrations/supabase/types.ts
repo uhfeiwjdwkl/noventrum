@@ -68,7 +68,15 @@ export type Database = {
           request_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "kommenszlapf_sync_requests_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       kommenszlapf_user_data: {
         Row: {
@@ -114,7 +122,15 @@ export type Database = {
           user_id?: string
           value?: Json | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "kommenszlapf_user_data_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       noventrum_state: {
         Row: {
@@ -133,7 +149,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "noventrum_state_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       taskburst_notifications: {
         Row: {
@@ -181,6 +205,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "taskburst_notifications_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "taskburst_notifications_reminder_id_fkey"
             columns: ["reminder_id"]
             isOneToOne: false
@@ -224,7 +255,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "taskburst_push_devices_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       taskburst_push_queue: {
         Row: {
@@ -275,6 +314,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "taskburst_push_queue_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "taskburst_push_queue_device_id_fkey"
             columns: ["device_id"]
             isOneToOne: false
@@ -318,11 +364,108 @@ export type Database = {
           urgency?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "taskburst_reminders_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
     }
     Views: {
-      [_ in never]: never
+      taskburst_sync_requests: {
+        Row: {
+          app: string | null
+          created_at: string | null
+          device_id: string | null
+          id: string | null
+          request_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app?: string | null
+          created_at?: string | null
+          device_id?: string | null
+          id?: string | null
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          app?: string | null
+          created_at?: string | null
+          device_id?: string | null
+          id?: string | null
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kommenszlapf_sync_requests_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      taskburst_user_data: {
+        Row: {
+          app: string | null
+          change_id: string | null
+          client_ts: string | null
+          created_at: string | null
+          deleted: boolean | null
+          device_id: string | null
+          id: string | null
+          key: string | null
+          rev: number | null
+          updated_at: string | null
+          user_id: string | null
+          value: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          app?: string | null
+          change_id?: string | null
+          client_ts?: string | null
+          created_at?: string | null
+          deleted?: boolean | null
+          device_id?: string | null
+          id?: string | null
+          key?: string | null
+          rev?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+          value?: Json | null
+        }
+        Update: {
+          app?: string | null
+          change_id?: string | null
+          client_ts?: string | null
+          created_at?: string | null
+          deleted?: boolean | null
+          device_id?: string | null
+          id?: string | null
+          key?: string | null
+          rev?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+          value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kommenszlapf_user_data_account_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "kommenszlapf_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
     }
     Functions: {
       kommenszlapf_cleanup_unverified: {
