@@ -14,3 +14,4 @@
 - Shared dialogs constrain their height and scroll internally so form actions remain reachable on short screens.
 - Global finance search opens the existing account and holding ledgers from user-owned records; it must not be a decorative input.
 - Save profile/timezone and notification preferences through finance settings so they survive navigation and cloud sync; unavailable delivery services must stay disabled.
+- Use `kommenszlapf_profiles.user_id` as the unified account identity; keep Noventrum in `noventrum_state` and preserve Taskburst's legacy sync backing store behind its security-invoker app views until a coordinated migration, to prevent incompatible writers or data loss.
